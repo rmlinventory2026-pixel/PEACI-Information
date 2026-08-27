@@ -295,13 +295,60 @@
             border-color: var(--neon-accent);
         }
 
+        /* Canvas styling & click hint */
         canvas {
-            max-width: 100%;
-            border-radius: 8px;
-            border: 1px solid var(--glass-border);
-            margin-top: 10px;
             width: 100%;
-            height: auto;
+            max-height: 300px;
+            object-fit: contain;
+            background: #000;
+            border-radius: 8px;
+            border: 1px solid var(--neon-accent);
+            margin-top: 10px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        canvas:hover {
+            transform: scale(1.01);
+        }
+
+        /* Fullscreen Modal Lightbox */
+        #image-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+        #image-modal img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 0 25px rgba(0, 229, 255, 0.4);
+        }
+        #close-modal {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            background: var(--neon-accent);
+            color: var(--bg-color);
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px var(--neon-accent);
         }
 
         .save-notification {
@@ -370,7 +417,7 @@
                 <textarea id="absent-description" placeholder="What did you do during that time"></textarea>
                 <div id="save-absent-note-status" class="save-notification">Auto-saved to LocalStorage ✓</div>
                 
-                <p style="margin-bottom: 10px; font-size: 0.85rem;">Upload or capture proof photo (Watermark will be generated):</p>
+                <p style="margin-bottom: 10px; font-size: 0.85rem;">Upload or capture proof photo (Tap preview to view full size):</p>
                 
                 <!-- Custom buttons for Capture vs Upload -->
                 <div class="upload-options">
@@ -382,10 +429,16 @@
                 <input type="file" id="photo-capture-input" accept="image/*" capture="environment" class="hidden">
                 <input type="file" id="photo-upload-input" accept="image/*" class="hidden">
                 
-                <canvas id="watermark-canvas" class="hidden"></canvas>
+                <canvas id="watermark-canvas" class="hidden" title="Click to view full screen"></canvas>
                 <div id="save-photo-status" class="save-notification">Photo Auto-saved ✓</div>
             </div>
         </div>
+    </div>
+
+    <!-- Fullscreen Lightbox Modal (Hidden by default) -->
+    <div id="image-modal" class="hidden">
+        <button id="close-modal">&times;</button>
+        <img id="modal-image-element" src="" alt="Full Screen Watermarked Proof">
     </div>
 
     <script>
@@ -427,6 +480,11 @@
         const ctx = canvas.getContext('2d');
         const dailyDescription = document.getElementById('daily-description');
         const absentDescription = document.getElementById('absent-description');
+
+        // Modal Elements
+        const imageModal = document.getElementById('image-modal');
+        const modalImageElement = document.getElementById('modal-image-element');
+        const closeModal = document.getElementById('close-modal');
 
         // --- Calendar Engine ---
         let currentDate = new Date();
@@ -591,6 +649,24 @@
             photoUploadInput.click();
         });
 
+        // --- Lightbox Modal Events ---
+        canvas.addEventListener('click', () => {
+            if (!canvas.classList.contains('hidden')) {
+                modalImageElement.src = canvas.toDataURL('image/jpeg', 0.9);
+                imageModal.classList.remove('hidden');
+            }
+        });
+
+        closeModal.addEventListener('click', () => {
+            imageModal.classList.add('hidden');
+        });
+
+        imageModal.addEventListener('click', (e) => {
+            if (e.target === imageModal) {
+                imageModal.classList.add('hidden');
+            }
+        });
+
         // --- Auto-Save Input Listeners ---
         dailyDescription.addEventListener('input', () => {
             saveCurrentState('description', dailyDescription.value);
@@ -619,14 +695,12 @@
             attendanceRecords[dateKey][selectedSubject][key] = value;
 
             try {
-                // Commit to LocalStorage
                 localStorage.setItem('classAttendanceData', JSON.stringify(attendanceRecords));
             } catch (err) {
                 console.error("Storage error:", err);
                 alert("Storage limit reached! Please clear browser cache or delete old records.");
             }
             
-            // Refresh calendar indicator dot
             if(activeDayElement) activeDayElement.classList.add('has-record');
         }
 
@@ -665,7 +739,6 @@
             reader.onload = function(event) {
                 const img = new Image();
                 img.onload = function() {
-                    // FIX: Downscale the image if it's too large from a mobile camera
                     const MAX_WIDTH = 1200;
                     const MAX_HEIGHT = 1200;
                     let width = img.width;
@@ -697,18 +770,17 @@
                     
                     const subjectString = selectedSubject ? `Subject: ${selectedSubject}` : '';
                     
-                    // FIX: Base font size on the new canvas width, and use basic sans-serif 
-                    // since custom fonts (Poppins) sometimes fail to load immediately on mobile canvas
                     const fontSize = Math.max(16, canvas.width * 0.035); 
                     ctx.font = `bold ${fontSize}px sans-serif`;
                     
-                    const textX = canvas.width - (canvas.width * 0.02);
-                    const textY2 = canvas.height - (canvas.height * 0.03); 
-                    const textY1 = textY2 - (fontSize * 1.2);        
+                    // Safe offset from bottom-right edges so text stays well inside viewable bounds
+                    const textX = canvas.width - (canvas.width * 0.03);
+                    const textY2 = canvas.height - (canvas.height * 0.04); 
+                    const textY1 = textY2 - (fontSize * 1.3);        
 
                     ctx.textAlign = 'right';
                     ctx.fillStyle = 'white';
-                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
                     ctx.lineWidth = Math.max(2, fontSize * 0.15);
 
                     // Draw the Subject (Line 1)
@@ -723,8 +795,6 @@
 
                     canvas.classList.remove('hidden');
 
-                    // Convert watermarked canvas to Base64 image and save automatically
-                    // FIX: Set compression quality to 0.7 to avoid crashing localStorage
                     const watermarkedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
                     saveCurrentState('image', watermarkedDataUrl);
                     showNotification('save-photo-status');
@@ -734,7 +804,6 @@
             reader.readAsDataURL(file);
         }
 
-        // Attach the same logic to both file inputs
         photoCaptureInput.addEventListener('change', handleImageSelection);
         photoUploadInput.addEventListener('change', handleImageSelection);
 
