@@ -526,7 +526,9 @@
             card.classList.add('selected');
             selectedSubject = subject;
             attendanceButtons.classList.remove('hidden');
-            hideForms();
+            
+            // Explicitly clear all fields so data doesn't carry over between instructors
+            clearInputFields();
             
             // Load existing data for this subject if it exists in LocalStorage
             loadSavedSubjectData();
@@ -543,17 +545,23 @@
             btnAbsent.classList.remove('active');
         }
 
+        // New function to wipe the slate clean before loading new data
+        function clearInputFields() {
+            hideForms();
+            dailyDescription.value = "";
+            absentDescription.value = "";
+            photoUpload.value = "";
+            canvas.classList.add('hidden');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
         function resetDetails(keepDate = false) {
             if (!keepDate) {
                 detailsSection.classList.add('hidden');
                 activeDayElement = null;
             }
             attendanceButtons.classList.add('hidden');
-            hideForms();
-            canvas.classList.add('hidden');
-            photoUpload.value = "";
-            dailyDescription.value = "";
-            absentDescription.value = "";
+            clearInputFields();
             selectedSubject = null;
         }
 
