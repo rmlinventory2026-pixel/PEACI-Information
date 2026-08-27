@@ -381,8 +381,11 @@
             </div>
 
             <div id="absent-section" class="form-section hidden">
-                <p style="margin-bottom: 10px; font-size: 0.85rem;">Upload proof photo (Watermark will be generated):</p>
-                <input type="file" id="photo-upload" accept="image/*">
+                <textarea id="absent-description" placeholder="Add description: Reason for absence..."></textarea>
+                <div id="save-absent-note-status" class="save-notification">Auto-saved to LocalStorage ✓</div>
+                
+                <p style="margin-bottom: 10px; font-size: 0.85rem;">Upload or capture proof photo (Watermark will be generated):</p>
+                <input type="file" id="photo-upload" accept="image/*" capture="environment">
                 <canvas id="watermark-canvas" class="hidden"></canvas>
                 <div id="save-photo-status" class="save-notification">Photo Auto-saved ✓</div>
             </div>
@@ -404,7 +407,6 @@
         };
 
         // LocalStorage Master Object State
-        // Structure: attendanceRecords[dateKey][subjectKey] = { status, description, image }
         let attendanceRecords = JSON.parse(localStorage.getItem('classAttendanceData')) || {};
 
         // --- DOM Elements ---
@@ -422,6 +424,7 @@
         const canvas = document.getElementById('watermark-canvas');
         const ctx = canvas.getContext('2d');
         const dailyDescription = document.getElementById('daily-description');
+        const absentDescription = document.getElementById('absent-description');
 
         // --- Calendar Engine ---
         let currentDate = new Date();
@@ -550,6 +553,7 @@
             canvas.classList.add('hidden');
             photoUpload.value = "";
             dailyDescription.value = "";
+            absentDescription.value = "";
             selectedSubject = null;
         }
 
@@ -572,6 +576,11 @@
         dailyDescription.addEventListener('input', () => {
             saveCurrentState('description', dailyDescription.value);
             showNotification('save-note-status');
+        });
+
+        absentDescription.addEventListener('input', () => {
+            saveCurrentState('absentDescription', absentDescription.value);
+            showNotification('save-absent-note-status');
         });
 
         function showNotification(elementId) {
@@ -608,6 +617,8 @@
                 dailyDescription.value = record.description || "";
             } else if (record.status === 'Absent') {
                 btnAbsent.click();
+                absentDescription.value = record.absentDescription || "";
+                
                 if (record.image) {
                     const img = new Image();
                     img.onload = () => {
