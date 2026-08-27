@@ -145,7 +145,6 @@
             position: relative;
         }
 
-        /* Tiny indicator dot if day has record */
         .day.has-record::after {
             content: '';
             position: absolute;
@@ -242,6 +241,12 @@
             animation: fadeIn 0.4s ease forwards;
         }
 
+        .upload-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
         button.action-btn {
             font-family: 'Poppins', sans-serif;
             font-weight: 600;
@@ -290,25 +295,6 @@
             border-color: var(--neon-accent);
         }
 
-        input[type="file"] {
-            margin-bottom: 12px;
-            display: block;
-            width: 100%;
-            color: #aaa;
-            font-size: 0.9rem;
-        }
-
-        input[type="file"]::file-selector-button {
-            background: var(--card-bg);
-            border: 1px solid var(--neon-accent);
-            color: var(--neon-accent);
-            padding: 8px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            margin-right: 10px;
-            transition: all 0.3s;
-        }
-
         canvas {
             max-width: 100%;
             border-radius: 8px;
@@ -342,7 +328,7 @@
             .calendar-grid { gap: 5px; margin-bottom: 15px; }
             .day { padding: 10px 2px; font-size: 0.9rem; border-radius: 6px; }
             .instructor-grid { grid-template-columns: 1fr; gap: 8px; }
-            .btn-group { flex-direction: column; }
+            .btn-group, .upload-options { flex-direction: column; }
             button.action-btn { width: 100%; max-width: 100%; }
         }
     </style>
@@ -385,7 +371,17 @@
                 <div id="save-absent-note-status" class="save-notification">Auto-saved to LocalStorage ✓</div>
                 
                 <p style="margin-bottom: 10px; font-size: 0.85rem;">Upload or capture proof photo (Watermark will be generated):</p>
-                <input type="file" id="photo-upload" accept="image/*" capture="environment">
+                
+                <!-- Custom buttons for Capture vs Upload -->
+                <div class="upload-options">
+                    <button id="btn-capture-photo" class="action-btn" style="font-size: 0.9rem;">📷 Capture</button>
+                    <button id="btn-upload-photo" class="action-btn" style="font-size: 0.9rem;">📁 Choose File</button>
+                </div>
+                
+                <!-- Hidden file inputs -->
+                <input type="file" id="photo-capture-input" accept="image/*" capture="environment" class="hidden">
+                <input type="file" id="photo-upload-input" accept="image/*" class="hidden">
+                
                 <canvas id="watermark-canvas" class="hidden"></canvas>
                 <div id="save-photo-status" class="save-notification">Photo Auto-saved ✓</div>
             </div>
@@ -420,7 +416,13 @@
         const btnAbsent = document.getElementById('btn-absent');
         const presentSection = document.getElementById('present-section');
         const absentSection = document.getElementById('absent-section');
-        const photoUpload = document.getElementById('photo-upload');
+        
+        // Photo elements
+        const btnCapturePhoto = document.getElementById('btn-capture-photo');
+        const btnUploadPhoto = document.getElementById('btn-upload-photo');
+        const photoCaptureInput = document.getElementById('photo-capture-input');
+        const photoUploadInput = document.getElementById('photo-upload-input');
+        
         const canvas = document.getElementById('watermark-canvas');
         const ctx = canvas.getContext('2d');
         const dailyDescription = document.getElementById('daily-description');
@@ -545,12 +547,12 @@
             btnAbsent.classList.remove('active');
         }
 
-        // New function to wipe the slate clean before loading new data
         function clearInputFields() {
             hideForms();
             dailyDescription.value = "";
             absentDescription.value = "";
-            photoUpload.value = "";
+            photoCaptureInput.value = "";
+            photoUploadInput.value = "";
             canvas.classList.add('hidden');
             ctx.clearRect(0, 0, canvas.width, canvas.height);
         }
@@ -578,6 +580,15 @@
             btnAbsent.classList.add('active');
             absentSection.classList.remove('hidden');
             saveCurrentState('status', 'Absent');
+        });
+
+        // Trigger hidden file inputs
+        btnCapturePhoto.addEventListener('click', () => {
+            photoCaptureInput.click();
+        });
+
+        btnUploadPhoto.addEventListener('click', () => {
+            photoUploadInput.click();
         });
 
         // --- Auto-Save Input Listeners ---
@@ -641,7 +652,7 @@
         }
 
         // --- Watermark Engine + Auto-Save Photo ---
-        photoUpload.addEventListener('change', (e) => {
+        function handleImageSelection(e) {
             const file = e.target.files[0];
             if (!file) return;
 
@@ -659,18 +670,29 @@
                         hour: '2-digit', minute: '2-digit', second: '2-digit'
                     });
                     
+                    const subjectString = selectedSubject ? `Subject: ${selectedSubject}` : '';
+                    
                     const fontSize = Math.max(18, img.width * 0.035); 
                     ctx.font = `bold ${fontSize}px 'Poppins', sans-serif`;
                     
                     const textX = img.width - (img.width * 0.02);
-                    const textY = img.height - (img.height * 0.03);
+                    const textY2 = img.height - (img.height * 0.03); 
+                    const textY1 = textY2 - (fontSize * 1.2);        
 
                     ctx.textAlign = 'right';
                     ctx.fillStyle = 'white';
                     ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
                     ctx.lineWidth = Math.max(2, fontSize * 0.15);
-                    ctx.strokeText(dateString, textX, textY);
-                    ctx.fillText(dateString, textX, textY);
+
+                    // Draw the Subject (Line 1)
+                    if (subjectString) {
+                        ctx.strokeText(subjectString, textX, textY1);
+                        ctx.fillText(subjectString, textX, textY1);
+                    }
+
+                    // Draw the Date/Time (Line 2)
+                    ctx.strokeText(dateString, textX, textY2);
+                    ctx.fillText(dateString, textX, textY2);
 
                     canvas.classList.remove('hidden');
 
@@ -682,7 +704,11 @@
                 img.src = event.target.result;
             }
             reader.readAsDataURL(file);
-        });
+        }
+
+        // Attach the same logic to both file inputs
+        photoCaptureInput.addEventListener('change', handleImageSelection);
+        photoUploadInput.addEventListener('change', handleImageSelection);
 
         // Initialize App
         renderCalendar(currentMonth, currentYear);
