@@ -556,7 +556,6 @@
     </footer>
 
     <!-- ACTION SELECTION MODAL -->
-    <!-- ACTION SELECTION MODAL -->
     <div id="action-modal" class="modal-overlay">
         <div class="modal-content" style="text-align: center; align-items: center;">
             <h3>Task Options</h3>
@@ -567,8 +566,7 @@
                 <button class="btn-save" style="flex: 1; min-width: 100px; background-color: var(--teal); color: var(--white);" onclick="openAddAnnouncementModal()">Announcement</button>
                 <button class="btn-save" style="flex: 1; min-width: 100px; background-color: var(--tan); color: var(--text-main);" onclick="openUpdateTbaModal()">Update TBAs</button>
                 <button class="btn-save" style="flex: 1; min-width: 100px; background-color: #444; color: white;" onclick="openArchiveModal()">Archives</button>
-                
-                <!-- NEW: Daily Update Button -->
+                <button class="btn-save" style="flex: 1; min-width: 100px; background-color: #28a745; color: white;" onclick="openBatchAddModal()">Batch Add</button>
                 <button class="btn-save" style="flex: 1; min-width: 100px; background-color: #17a2b8; color: white;" onclick="window.location.href='dailyupdate.html'">Daily Update</button>
             </div>
             <button class="btn-cancel" style="margin-top: 1rem; width: 100%;" onclick="closeAllModals()">Cancel</button>
@@ -665,6 +663,25 @@
         </div>
     </div>
 
+    <!-- BATCH ADD TASK MODAL -->
+    <div id="batch-add-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>Batch Add Tasks</h3>
+            <p style="color: var(--teal); font-size: 0.85rem; margin-bottom: 0.5rem;">
+                Paste your tasks using this exact format (leave a blank line between tasks):<br>
+                <b>Subject</b><br>
+                <b>-Activity</b><br>
+                <b>-MM-DD-YYYY HH:MM AM/PM</b>
+            </p>
+            <textarea id="batch-task-input" rows="8" placeholder="ES 111&#10;-Quiz&#10;09/01/2026 10:00 AM" style="resize: vertical; font-family: monospace;"></textarea>
+            
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeAllModals()">Cancel</button>
+                <button class="btn-save" style="background-color: #28a745;" onclick="processBatchTasks()">Add All Tasks</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ADD ANNOUNCEMENT MODAL -->
     <div id="add-announcement-modal" class="modal-overlay">
         <div class="modal-content">
@@ -746,7 +763,7 @@
 
         let courseTasks = JSON.parse(localStorage.getItem('citeTasksData')) || [];
         let archivedTasks = JSON.parse(localStorage.getItem('citeArchiveData')) || [];
-        let announcementsData = JSON.parse(localStorage.getItem('citeAnnouncementsData')) || []; // New announcements state
+        let announcementsData = JSON.parse(localStorage.getItem('citeAnnouncementsData')) || []; 
         
         const taskContainer = document.getElementById('task-container');
 
@@ -970,7 +987,6 @@
                 return;
             }
 
-            // Midnight normalization for accurate Day comparison
             const today = new Date();
             today.setHours(0, 0, 0, 0); 
 
@@ -978,7 +994,6 @@
                 const toDateObj = new Date(ann.dateTo);
                 toDateObj.setHours(0, 0, 0, 0);
 
-                // If today is strictly past the 'To' Date, it is DONE
                 const isDone = today > toDateObj;
 
                 let dateDisplay = '';
@@ -1277,6 +1292,90 @@
             localStorage.setItem('citeTasksData', JSON.stringify(courseTasks));
             renderTasks();
             closeAllModals();
+        }
+
+        // --- BATCH ADD TASK LOGIC ---
+        function openBatchAddModal() {
+            closeAllModals();
+            document.getElementById('batch-task-input').value = '';
+            document.getElementById('batch-add-modal').style.display = 'flex';
+        }
+
+        function processBatchTasks() {
+            const inputText = document.getElementById('batch-task-input').value.trim();
+            if (!inputText) {
+                alert("Please paste your tasks first.");
+                return;
+            }
+
+            const blocks = inputText.split(/\n\s*\n/);
+            let addedCount = 0;
+
+            blocks.forEach(block => {
+                const lines = block.split('\n').map(l => l.trim()).filter(l => l);
+                
+                if (lines.length >= 3) {
+                    const subjectKey = lines[0]; 
+                    const activityName = lines[1].replace(/^-/, '').trim();
+                    let rawDate = lines[2].replace(/^-/, '').trim(); 
+
+                    // Fix missing hour typos like ":00AM" -> "12:00AM"
+                    rawDate = rawDate.replace(/(^|\s):(\d{2})/, '$112:$2');
+
+                    // Convert hyphenated MM-DD-YYYY to slash-separated MM/DD/YYYY for JS Date parsing
+                    let cleanDateStr = rawDate.replace(/(\d{2})-(\d{2})-(\d{4})/, '$1/$2/$3');
+                    
+                    let finalDeadline = rawDate;
+                    const parsedDate = new Date(cleanDateStr);
+                    
+                    if (!isNaN(parsedDate.getTime())) {
+                        const year = parsedDate.getFullYear();
+                        const month = String(parsedDate.getMonth() + 1).padStart(2, '0');
+                        const day = String(parsedDate.getDate()).padStart(2, '0');
+                        const hours = String(parsedDate.getHours()).padStart(2, '0');
+                        const minutes = String(parsedDate.getMinutes()).padStart(2, '0');
+                        finalDeadline = `${year}-${month}-${day}T${hours}:${minutes}`;
+                    }
+
+                    // Case-insensitive instructor lookup
+                    let instructor = "Unknown Instructor";
+                    for (let key in instructorMap) {
+                        if (key.toUpperCase() === subjectKey.toUpperCase()) {
+                            instructor = instructorMap[key];
+                            break;
+                        }
+                    }
+
+                    const newTaskObj = {
+                        name: activityName,
+                        description: "", 
+                        deadline: finalDeadline,
+                        completed: false
+                    };
+
+                    const existingCourseIndex = courseTasks.findIndex(c => c.subject.toUpperCase() === subjectKey.toUpperCase());
+
+                    if (existingCourseIndex !== -1) {
+                        courseTasks[existingCourseIndex].activities.push(newTaskObj);
+                    } else {
+                        courseTasks.push({
+                            subject: subjectKey,
+                            instructor: instructor,
+                            activities: [newTaskObj]
+                        });
+                    }
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                localStorage.setItem('citeTasksData', JSON.stringify(courseTasks));
+                renderTasks(); 
+                closeAllModals();
+                alert(`Successfully added ${addedCount} tasks!`);
+            } else {
+                alert("No valid tasks found. Please check your text format and try again.");
+            }
         }
 
         function updateSingleTba() {
