@@ -263,6 +263,42 @@
             background-color: rgba(215, 183, 122, 0.25);
         }
 
+        /* Remarks Highlight Classes */
+        .remark-passed {
+            background-color: rgba(40, 167, 69, 0.22);
+            color: #155724;
+            border-radius: 6px;
+            padding: 0.3rem 0.65rem;
+            display: inline-block;
+        }
+
+        .remark-pending {
+            background-color: rgba(255, 193, 7, 0.35);
+            color: #664d03;
+            border-radius: 6px;
+            padding: 0.3rem 0.65rem;
+            display: inline-block;
+        }
+
+        .remark-failed {
+            background-color: rgba(220, 53, 69, 0.22);
+            color: #842029;
+            border-radius: 6px;
+            padding: 0.3rem 0.65rem;
+            display: inline-block;
+        }
+
+        .er-reminder-box {
+            margin-top: 1rem;
+            padding: 0.9rem 1rem;
+            background-color: rgba(215, 183, 122, 0.22);
+            border-left: 4px solid var(--maroon);
+            border-radius: 6px;
+            color: var(--text-main);
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+
         /* Highlight Classes */
         .highlight-tba {
             background-color: rgba(40, 167, 69, 0.2) !important; /* Green */
@@ -522,6 +558,7 @@
                 <span id="display-id">ID: 2026-00123</span>
             </div>
             <button class="btn-logout" onclick="openActionModal()">AT</button>
+            <button class="btn-logout" onclick="openErModal()">ER</button>
             <button class="btn-logout" onclick="navigateToSchedule()">SCHEDULE</button>
             <button class="btn-logout" onclick="logout()">LOG OUT</button>
         </div>
@@ -539,7 +576,7 @@
             <div class="term-meta">School Year 2026-2027 | First Trimester</div>
         </div>
 
-        <!-- NEW IMPORTANT ANNOUNCEMENTS SECTION -->
+        <!-- IMPORTANT ANNOUNCEMENTS SECTION -->
         <div id="announcement-section">
             <h3>IMPORTANT ANNOUNCEMENTS</h3>
             <div id="announcement-container">
@@ -555,7 +592,7 @@
         Processed by PEACI-ICT
     </footer>
 
-    <!-- ACTION SELECTION MODAL -->
+    <!-- ACTION SELECTION MODAL (AT) -->
     <div id="action-modal" class="modal-overlay">
         <div class="modal-content" style="text-align: center; align-items: center;">
             <h3>Task Options</h3>
@@ -567,9 +604,79 @@
                 <button class="btn-save" style="flex: 1; min-width: 100px; background-color: var(--tan); color: var(--text-main);" onclick="openUpdateTbaModal()">Update TBAs</button>
                 <button class="btn-save" style="flex: 1; min-width: 100px; background-color: #444; color: white;" onclick="openArchiveModal()">Archives</button>
                 <button class="btn-save" style="flex: 1; min-width: 100px; background-color: #28a745; color: white;" onclick="openBatchAddModal()">Batch Add</button>
+                <button class="btn-save" style="flex: 1; min-width: 100px; background-color: #6f42c1; color: white;" onclick="openErInputModal()">ER Input</button>
                 <button class="btn-save" style="flex: 1; min-width: 100px; background-color: #17a2b8; color: white;" onclick="window.location.href='dailyupdate.html'">Daily Update</button>
             </div>
             <button class="btn-cancel" style="margin-top: 1rem; width: 100%;" onclick="closeAllModals()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- EXAM RESULTS (ER) VIEW MODAL -->
+    <div id="er-modal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 650px;">
+            <h3>1st Trimester A.Y. 2026-2027 Grade Result</h3>
+            <div style="max-height: 360px; overflow-y: auto; background-color: var(--white); border-radius: 8px; border: 1px solid var(--border); padding: 0.5rem;">
+                <table class="task-table" style="font-size: 0.9rem;">
+                    <thead>
+                        <tr>
+                            <th>Subject Code</th>
+                            <th>Grade</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody id="er-grade-tbody">
+                        <!-- Grade results rendered here -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="er-reminder-box">
+                Reminder: Upon enrollment, don't forget to get the Evaluation Form from the Registrar's Office. The form costs ₱10.00.
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeAllModals()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ER INPUT MODAL -->
+    <div id="er-input-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>ER Input (Exam Results)</h3>
+            <p style="font-size: 0.85rem; color: var(--teal); margin-bottom: 0.5rem;">Input raw score and status for student exam results.</p>
+            
+            <label for="er-subject-select">Select Subject</label>
+            <select id="er-subject-select">
+                <option value="Chem 111">Chem 111 - Ms. Sahaniah "Ma'am Sha" P. Edris, LPT</option>
+                <option value="ES 111">ES 111 - Engr. Jasim "Sir Jasim" M. Matanog</option>
+                <option value="FIL 111">FIL 111 - Ms. Norjannah "Ma'am Norj" S. Pandapatan, LPT</option>
+                <option value="GEC 111">GEC 111 - Ms. Janimah D. Cosain, LPT</option>
+                <option value="GEC 112">GEC 112 - Ms. Jonaihma M. Palman</option>
+                <option value="GEC 113">GEC 113 - MS. Sobaida S. Dida-agun, LPT</option>
+                <option value="MATH 111E">MATH 111E - Ms. Nashifah "Ma'am Nash" S. Hadji Isah, LPT</option>
+                <option value="PE 111">PE 111 - Ms. Sittieaspia B. Hadji Hassan, LPT</option>
+                <option value="NSTP 111">NSTP 111 - Mr. Azis "Sir Azis" Pandapatan</option>
+            </select>
+
+            <label for="er-period-select" style="margin-top: 10px;">Select Period</label>
+            <select id="er-period-select">
+                <option value="Prelim">Prelim</option>
+                <option value="Midterm">Midterm</option>
+                <option value="Final">Final</option>
+            </select>
+
+            <label for="er-raw-score" style="margin-top: 10px;">Raw Score</label>
+            <input type="text" id="er-raw-score" placeholder="e.g. 85 or 45/50">
+
+            <label for="er-status-select" style="margin-top: 10px;">Result Status</label>
+            <select id="er-status-select">
+                <option value="Passed">Passed</option>
+                <option value="Failed">Failed</option>
+            </select>
+
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeAllModals()">Cancel</button>
+                <button class="btn-save" onclick="saveErInput()">Save Result</button>
+            </div>
         </div>
     </div>
 
@@ -761,11 +868,91 @@
             "NSTP 111": "Mr. Azis 'Sir Azis' Pandapatan"
         };
 
+        const erGradeResults = [
+            { subject: "Chem 111", grade: "2.0", remarks: "Passed" },
+            { subject: "GEC 112", grade: "1.0", remarks: "Passed" },
+            { subject: "ES 111", grade: "-", remarks: "Pending" },
+            { subject: "FIL 111", grade: "1.25", remarks: "Passed" },
+            { subject: "GEC 113", grade: "1.5", remarks: "Passed" },
+            { subject: "Math 111e", grade: "-", remarks: "Pending" },
+            { subject: "PE 111", grade: "-", remarks: "Pending" },
+            { subject: "GEC 111", grade: "-", remarks: "Pending" }
+        ];
+
         let courseTasks = JSON.parse(localStorage.getItem('citeTasksData')) || [];
         let archivedTasks = JSON.parse(localStorage.getItem('citeArchiveData')) || [];
         let announcementsData = JSON.parse(localStorage.getItem('citeAnnouncementsData')) || []; 
-        
+        let erResultsData = JSON.parse(localStorage.getItem('citeErData')) || {};
+
         const taskContainer = document.getElementById('task-container');
+
+        // --- EXAM RESULTS (ER) LOGIC ---
+        function getRemarkClass(remark) {
+            const normalized = String(remark || '').trim().toLowerCase();
+            if (normalized === 'passed') return 'remark-passed';
+            if (normalized === 'pending') return 'remark-pending';
+            if (normalized === 'failed') return 'remark-failed';
+            return '';
+        }
+
+        function renderErGradeResults() {
+            const tbody = document.getElementById('er-grade-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            erGradeResults.forEach((item) => {
+                const badgeClass = getRemarkClass(item.remarks);
+                const row = `
+                    <tr>
+                        <td>${item.subject}</td>
+                        <td>${item.grade}</td>
+                        <td><span class="${badgeClass}">${item.remarks}</span></td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', row);
+            });
+        }
+
+        function openErModal() {
+            closeAllModals();
+            renderErGradeResults();
+            document.getElementById('er-modal').style.display = 'flex';
+        }
+
+        function openErInputModal() {
+            closeAllModals();
+            document.getElementById('er-raw-score').value = '';
+            document.getElementById('er-input-modal').style.display = 'flex';
+        }
+
+        function saveErInput() {
+            const subject = document.getElementById('er-subject-select').value;
+            const period = document.getElementById('er-period-select').value;
+            const rawScore = document.getElementById('er-raw-score').value.trim();
+            const status = document.getElementById('er-status-select').value;
+
+            if (!rawScore) {
+                alert("Please enter a raw score.");
+                return;
+            }
+
+            if (!erResultsData[subject]) {
+                erResultsData[subject] = {
+                    Prelim: { score: 'N/A', status: 'N/A' },
+                    Midterm: { score: 'N/A', status: 'N/A' },
+                    Final: { score: 'N/A', status: 'N/A' }
+                };
+            }
+
+            erResultsData[subject][period] = {
+                score: rawScore,
+                status: status
+            };
+
+            localStorage.setItem('citeErData', JSON.stringify(erResultsData));
+            alert(`Exam result saved for ${subject} (${period})!`);
+            closeAllModals();
+        }
 
         // --- TIME CALCULATION LOGIC ---
         function calculateTimeLeft(deadlineStr) {
