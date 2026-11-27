@@ -280,6 +280,14 @@
             display: inline-block;
         }
 
+        .remark-partial {
+            background-color: rgba(13, 202, 240, 0.25);
+            color: #055160;
+            border-radius: 6px;
+            padding: 0.3rem 0.65rem;
+            display: inline-block;
+        }
+
         .remark-failed {
             background-color: rgba(220, 53, 69, 0.22);
             color: #842029;
@@ -871,12 +879,12 @@
         const erGradeResults = [
             { subject: "Chem 111", grade: "2.0", remarks: "Passed" },
             { subject: "GEC 112", grade: "1.0", remarks: "Passed" },
-            { subject: "ES 111", grade: "-", remarks: "Pending" },
+            { subject: "ES 111", grade: "2.5", remarks: "Partial" },
             { subject: "FIL 111", grade: "1.25", remarks: "Passed" },
             { subject: "GEC 113", grade: "1.5", remarks: "Passed" },
-            { subject: "Math 111e", grade: "-", remarks: "Pending" },
+            { subject: "Math 111e", grade: "2.5", remarks: "Passed" },
             { subject: "PE 111", grade: "-", remarks: "Pending" },
-            { subject: "GEC 111", grade: "-", remarks: "Pending" }
+            { subject: "GEC 111", grade: "2.0", remarks: "Partial" }
         ];
 
         let courseTasks = JSON.parse(localStorage.getItem('citeTasksData')) || [];
@@ -891,6 +899,7 @@
             const normalized = String(remark || '').trim().toLowerCase();
             if (normalized === 'passed') return 'remark-passed';
             if (normalized === 'pending') return 'remark-pending';
+            if (normalized === 'partial') return 'remark-partial';
             if (normalized === 'failed') return 'remark-failed';
             return '';
         }
