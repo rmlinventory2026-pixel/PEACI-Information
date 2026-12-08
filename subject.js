@@ -1,5 +1,5 @@
 // CITE Subject Catalog grouped by Year & Trimester
-// Drop this file in the same folder as CITE_Merged.html
+// Place this file in the same folder as CITE.html
 
 var subjectDatabase = {
   "1st Year | 1st Trimester": [

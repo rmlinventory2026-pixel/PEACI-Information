@@ -65,7 +65,6 @@
       align-items: flex-start;
     }
 
-
     /* =========================================================
        VIEW 0: STUDENT LOGIN & SUBJECT SETUP
        ========================================================= */
@@ -508,49 +507,6 @@
 
     .task-table tbody tr:hover {
       background-color: rgba(215, 183, 122, 0.25);
-    }
-
-    .remark-passed {
-      background-color: rgba(40, 167, 69, 0.22);
-      color: #155724;
-      border-radius: 6px;
-      padding: 0.3rem 0.65rem;
-      display: inline-block;
-    }
-
-    .remark-pending {
-      background-color: rgba(255, 193, 7, 0.35);
-      color: #664d03;
-      border-radius: 6px;
-      padding: 0.3rem 0.65rem;
-      display: inline-block;
-    }
-
-    .remark-partial {
-      background-color: rgba(13, 202, 240, 0.25);
-      color: #055160;
-      border-radius: 6px;
-      padding: 0.3rem 0.65rem;
-      display: inline-block;
-    }
-
-    .remark-failed {
-      background-color: rgba(220, 53, 69, 0.22);
-      color: #842029;
-      border-radius: 6px;
-      padding: 0.3rem 0.65rem;
-      display: inline-block;
-    }
-
-    .er-reminder-box {
-      margin-top: 1rem;
-      padding: 0.9rem 1rem;
-      background-color: rgba(215, 183, 122, 0.22);
-      border-left: 4px solid var(--maroon);
-      border-radius: 6px;
-      color: var(--text-main);
-      font-size: 0.88rem;
-      line-height: 1.45;
     }
 
     .highlight-tba {
@@ -2109,9 +2065,6 @@
 <body>
 
   <!-- =========================================================
-       VIEW 1: CITE STUDENT DASHBOARD
-       ========================================================= -->
-  <!-- =========================================================
        VIEW 0: STUDENT LOGIN & SUBJECT SETUP
        ========================================================= -->
   <section id="view-login" class="app-view">
@@ -2152,15 +2105,6 @@
             <label for="login-term-select">Year &amp; Trimester *</label>
             <select id="login-term-select" onchange="handleLoginTermChange()">
               <option value="">-- Choose Year &amp; Trimester --</option>
-              <option value="1st Year | 1st Trimester">1st Year | 1st Trimester</option>
-              <option value="1st Year | 2nd Trimester">1st Year | 2nd Trimester</option>
-              <option value="1st Year | 3rd Trimester">1st Year | 3rd Trimester</option>
-              <option value="2nd Year | 1st Trimester">2nd Year | 1st Trimester</option>
-              <option value="2nd Year | 2nd Trimester">2nd Year | 2nd Trimester</option>
-              <option value="2nd Year | 3rd Trimester">2nd Year | 3rd Trimester</option>
-              <option value="3rd Year | 1st Trimester">3rd Year | 1st Trimester</option>
-              <option value="3rd Year | 2nd Trimester">3rd Year | 2nd Trimester</option>
-              <option value="3rd Year | 3rd Trimester">3rd Year | 3rd Trimester</option>
             </select>
           </div>
           <div class="login-field">
@@ -2193,6 +2137,9 @@
     </div>
   </section>
 
+  <!-- =========================================================
+       VIEW 1: CITE STUDENT DASHBOARD
+       ========================================================= -->
   <section id="view-dashboard" class="app-view">
     <nav class="navbar">
       <div class="nav-brand">
@@ -2928,7 +2875,6 @@
       safeSetLocal('citeStudentData', JSON.stringify(student));
       syncSubjectsAcrossApp(student.subjects);
 
-      // Update existing tasks & schedule classes with the new instructor names
       let tasksUpdated = false;
       courseTasks.forEach(course => {
         const match = student.subjects.find(s => s.code.toUpperCase() === course.subject.toUpperCase());
@@ -4446,7 +4392,6 @@
       importFileInput.value = '';
     });
 
-
     // =========================================================
     // COR PHOTO SCANNER & SCHEDULE AUTO-FILL (Tesseract.js)
     // =========================================================
@@ -4531,7 +4476,6 @@
     });
 
     function mapTimeRangeToSlots(text) {
-      // Match time ranges like 7:00-8:30, 8:30 AM - 10:00 AM, 11:30-1:00, 1:00-2:30 PM
       const timeMatch = text.match(/(\d{1,2})[:.](\d{2})\s*(AM|PM)?\s*[-–to]+\s*(\d{1,2})[:.](\d{2})\s*(AM|PM)?/i);
       if (!timeMatch) return '';
 
@@ -4545,7 +4489,7 @@
       const toMins = (h, m, ampm) => {
         if (ampm === 'PM' && h < 12) h += 12;
         else if (ampm === 'AM' && h === 12) h = 0;
-        else if (!ampm && h >= 1 && h <= 5) h += 12; // Assume 1:00-5:30 is PM in school schedule
+        else if (!ampm && h >= 1 && h <= 5) h += 12;
         return h * 60 + m;
       };
 
@@ -4747,7 +4691,6 @@
       closeCorModal();
       showToast(`Added ${addedCount} class(es) from COR to Schedule!`, "success");
     });
-
 
     // =========================================================
     // SECTION 3: DAILY UPDATE / ATTENDANCE TRACKER LOGIC
@@ -5082,7 +5025,7 @@
     photoUploadInput.addEventListener('change', handleImageSelection);
 
     // =========================================================
-    // SUBJECT.JS / SUBJECT.JSON LOADER (NO HARDCODED DEFAULTS)
+    // SUBJECT.JS / SUBJECT.JSON LOADER
     // =========================================================
     let jsonSubjectSource = null;
 
@@ -5114,23 +5057,19 @@
       const external = getExternalSubjectSource();
       if (!external || !selectedTerm) return [];
 
-      // Case 1: Object keyed by term, e.g. { "1st Year | 1st Trimester": [...], "1st Year | 2nd Trimester": [...] }
       if (!Array.isArray(external) && typeof external === 'object') {
         const directMatchKey = Object.keys(external).find(k => k.trim().toLowerCase() === selectedTerm.trim().toLowerCase());
         if (directMatchKey && Array.isArray(external[directMatchKey])) {
           return normalizeSubjectArray(external[directMatchKey]);
         }
-        // Flat object map { "ES 111": { desc: "..." } } without term keys
         const allValues = Object.entries(external).map(([code, val]) => ({
           code,
           desc: typeof val === 'string' ? val : (val && (val.desc || val.description || val.title)) || '',
           term: val && typeof val === 'object' ? (val.term || val.trimester || val.yearTerm || '') : ''
         }));
-        const filtered = allValues.filter(x => !x.term || x.term.trim().toLowerCase() === selectedTerm.trim().toLowerCase());
-        return filtered;
+        return allValues.filter(x => !x.term || x.term.trim().toLowerCase() === selectedTerm.trim().toLowerCase());
       }
 
-      // Case 2: Array of subject objects (optionally with .term / .trimester)
       if (Array.isArray(external)) {
         const normalized = normalizeSubjectArray(external);
         const hasTerms = normalized.some(x => x.term);
@@ -5148,19 +5087,29 @@
     function populateLoginTermDropdown() {
       const termSelect = document.getElementById('login-term-select');
       if (!termSelect) return;
+      const prevValue = termSelect.value;
       const external = getExternalSubjectSource();
+
+      termSelect.innerHTML = '<option value="">-- Choose Year &amp; Trimester --</option>';
+
       if (external && !Array.isArray(external) && typeof external === 'object') {
         const keys = Object.keys(external).filter(k => Array.isArray(external[k]));
-        if (keys.length > 0) {
-          termSelect.innerHTML = '<option value="">-- Choose Year &amp; Trimester --</option>';
-          keys.forEach(k => {
-            termSelect.innerHTML += `<option value="${escapeHTML(k)}">${escapeHTML(k)}</option>`;
-          });
-        }
+        keys.forEach(k => {
+          const opt = document.createElement('option');
+          opt.value = k;
+          opt.textContent = k;
+          termSelect.appendChild(opt);
+        });
+      }
+
+      if (prevValue && Array.from(termSelect.options).some(o => o.value === prevValue)) {
+        termSelect.value = prevValue;
       }
     }
 
     function handleLoginTermChange() {
+      const subjSelect = document.getElementById('login-subject-select');
+      if (subjSelect) subjSelect.value = '';
       populateLoginSubjectDropdown();
       handleLoginSubjectChange();
     }
@@ -5180,9 +5129,17 @@
       select.innerHTML = '<option value="">-- Select Subject --</option>';
       catalog.forEach(item => {
         const label = item.desc ? `${item.code} - ${item.desc}` : item.code;
-        select.innerHTML += `<option value="${escapeHTML(item.code)}" data-desc="${escapeHTML(item.desc)}">${escapeHTML(label)}</option>`;
+        const opt = document.createElement('option');
+        opt.value = item.code;
+        opt.textContent = label;
+        opt.dataset.desc = item.desc || '';
+        select.appendChild(opt);
       });
-      select.innerHTML += '<option value="__CUSTOM__">Other / Type Custom Subject...</option>';
+
+      const customOpt = document.createElement('option');
+      customOpt.value = '__CUSTOM__';
+      customOpt.textContent = 'Other / Type Custom Subject...';
+      select.appendChild(customOpt);
     }
 
     async function tryLoadSubjectJson() {
@@ -5194,7 +5151,7 @@
           populateLoginSubjectDropdown();
         }
       } catch (e) {
-        // Subject.json not present or blocked in local preview; rely on Subject.js or custom input
+        // Optional Subject.json fallback
       }
     }
 
@@ -5243,7 +5200,7 @@
       } else if (select.value) {
         code = select.value.trim();
         const opt = select.options[select.selectedIndex];
-        desc = opt ? (opt.getAttribute('data-desc') || '') : '';
+        desc = opt ? (opt.dataset.desc || '') : '';
       }
 
       if (!code && !instructor && silentIfEmpty) return false;
@@ -5295,9 +5252,7 @@
       activeInstructorData = newInstructorData;
       activeSubjectDatabase = newSubjectDb;
 
-      // Update Add Task & ER Input dropdowns
       const taskSelect = document.getElementById('task-subject');
-
       const schedDatalist = document.getElementById('schedule-subject-datalist');
 
       if (taskSelect) {
@@ -5320,7 +5275,6 @@
       const studentId = document.getElementById('login-id').value.trim();
       const yearTerm = document.getElementById('login-term-select').value.trim();
 
-      // If user typed a subject/instructor in the fields without clicking "+ Add Subject", include it automatically
       addLoginSubject(true);
 
       if (!fullName) {
